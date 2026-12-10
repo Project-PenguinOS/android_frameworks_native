@@ -74,7 +74,13 @@ QtiSurfaceExtension::QtiSurfaceExtension(Surface* surface) {
         char value[PROPERTY_VALUE_MAX];
         int int_value = 0;
 
+#ifdef DISABLE_QTI_HOOKS
+        // TARGET_DISABLE_QTI_HOOKS: no QTI perf HAL / vendor props on this SoC
+        value[0] = '0';
+        value[1] = '\0';
+#else
         property_get("vendor.display.enable_optimal_refresh_rate", value, "0");
+#endif
         int_value = atoi(value);
         mEnableOptimalRefreshRate = (int_value == 1) ? true : false;
         ALOGV("Successfully created QtiSurfaceExtension");
@@ -143,6 +149,10 @@ bool QtiSurfaceExtension::isGame(std::string layerName) {
 
     mQtiLayerName = layerName;
     mQtiIsGame = false;
+#ifdef DISABLE_QTI_HOOKS
+    // TARGET_DISABLE_QTI_HOOKS: no QTI perf HAL / vendor props on this SoC
+    return false;
+#endif
     sp<IServiceManager> sm = defaultServiceManager();
     sPerfService = sm->checkService(String16("vendor.perfservice"));
     if (sPerfService == nullptr) {
