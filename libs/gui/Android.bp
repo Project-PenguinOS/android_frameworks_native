@@ -357,6 +357,7 @@ filegroup {
 cc_defaults {
     name: "libgui-defaults",
     defaults: [
+        "disable_qti_hooks_defaults",
         "libgui_bufferqueue-defaults",
         "libguiextension_defaults",
     ],
@@ -654,6 +655,7 @@ qtidisplayextension_cc_library_static {
     name: "libqtiguiextension",
     vendor_available: true,
     defaults: [
+        "disable_qti_hooks_defaults",
         "libgui_bufferqueue-defaults",
 // QTI_END: 2023-03-06: Display: SF: Squash commit of SF Extensions.
 // QTI_BEGIN: 2024-02-29: Display: gui: set buffer dequeue duration in buffer private meta data
