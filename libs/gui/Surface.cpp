@@ -224,7 +224,13 @@ Surface::Surface(const sp<IGraphicBufferProducer>& bufferProducer, bool controll
 // QTI_END: 2024-02-29: Display: gui: set buffer dequeue duration in buffer private meta data
 #if !defined(NO_BINDER)
 // QTI_BEGIN: 2024-06-26: Video: gui: Introduce QTI Extensions in AOSP for Game Post Processing.
+#ifdef DISABLE_QTI_HOOKS
+    // TARGET_DISABLE_QTI_HOOKS: no QTI perf HAL / vendor props on this SoC
+    value[0] = '0';
+    value[1] = '\0';
+#else
     property_get("vendor.gpp.create_frc_extension", value, "0");
+#endif
     intValue = atoi(value);
     if (!mQtiSurfaceGPPExtn && intValue == 1) {
 // QTI_END: 2024-06-26: Video: gui: Introduce QTI Extensions in AOSP for Game Post Processing.
