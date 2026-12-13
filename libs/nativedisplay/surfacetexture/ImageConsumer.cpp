@@ -61,6 +61,7 @@ sp<GraphicBuffer> ImageConsumer::dequeueBuffer(int* outSlotid, android_dataspace
             if (slot != BufferItem::INVALID_BUFFER_SLOT) {
                 *outQueueEmpty = true;
                 *outDataspace = st.mCurrentDataSpace;
+                *outHdrMetadata = st.mCurrentHdrMetadata;
                 *outSlotid = slot;
                 return st.mCurrentTexture;
             }
@@ -103,15 +104,14 @@ sp<GraphicBuffer> ImageConsumer::dequeueBuffer(int* outSlotid, android_dataspace
         // accessing the buffer before the outstanding accesses have completed.
         int releaseFenceId = -1;
         EGLDisplay display = EGL_NO_DISPLAY;
-        EGLSyncKHR eglFence = EGL_NO_SYNC_KHR;
-        err = createFence(st.mUseFenceSync, &eglFence, &display, &releaseFenceId,
+        EGLSyncKHR& previousFence = mImageData.get(st.mCurrentTexture)->get().eglFence();
+        err = createFence(st.mUseFenceSync, &previousFence, &display, &releaseFenceId,
                           fencePassThroughHandle);
         if (OK != err) {
             IMG_LOGE("Error creating release fence: %s (%d)", strerror(-err), err);
             st.releaseBufferLocked(buffer);
             return nullptr;
         }
-        mImageData.get(buffer)->get().eglFence() = eglFence;
 
         if (releaseFenceId != -1) {
             sp<Fence> releaseFence(new Fence(releaseFenceId));
@@ -120,7 +120,6 @@ sp<GraphicBuffer> ImageConsumer::dequeueBuffer(int* outSlotid, android_dataspace
         }
 
         // Finally release the old buffer.
-        EGLSyncKHR previousFence = mImageData.get(st.mCurrentTexture)->get().eglFence();
         if (previousFence != EGL_NO_SYNC_KHR) {
             // Most platforms will be using native fences, so it's unlikely that we'll ever have to
             // process an eglFence. Ideally we can remove this code eventually. In the mean time, do
@@ -131,12 +130,14 @@ sp<GraphicBuffer> ImageConsumer::dequeueBuffer(int* outSlotid, android_dataspace
             // shown up on the GPU yet.
             EGLint result = eglClientWaitSyncKHR(display, previousFence,
                                                  EGL_SYNC_FLUSH_COMMANDS_BIT_KHR, 1000000000);
-            if (result == EGL_FALSE) {
-                IMG_LOGE("dequeueBuffer: error %#x waiting for fence", eglGetError());
-            } else if (result == EGL_TIMEOUT_EXPIRED_KHR) {
-                IMG_LOGE("dequeueBuffer: timeout waiting for fence");
+            if (result != EGL_CONDITION_SATISFIED_KHR) {
+                IMG_LOGE("dequeueBuffer: release fence wait returned %#x (EGL error %#x)",
+                         result, eglGetError());
+                st.releaseBufferLocked(buffer);
+                return nullptr;
             }
             eglDestroySyncKHR(display, previousFence);
+            previousFence = EGL_NO_SYNC_KHR;
         }
 
         status_t status = st.releaseBufferLocked(st.mCurrentTexture);
@@ -158,6 +159,7 @@ sp<GraphicBuffer> ImageConsumer::dequeueBuffer(int* outSlotid, android_dataspace
     st.mCurrentScalingMode = item.mScalingMode;
     st.mCurrentTimestamp = item.mTimestamp;
     st.mCurrentDataSpace = item.mDataSpace;
+    st.mCurrentHdrMetadata = item.mHdrMetadata;
     st.mCurrentFence = item.mFence;
     st.mCurrentFenceTime = item.mFenceTime;
     st.mCurrentFrameNumber = item.mFrameNumber;
