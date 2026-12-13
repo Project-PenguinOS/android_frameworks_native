@@ -170,6 +170,7 @@ status_t LegacyEGLConsumer::releaseTexImage(LegacySurfaceTexture& st) {
         st.mCurrentTransform = 0;
         st.mCurrentTimestamp = 0;
         st.mCurrentDataSpace = HAL_DATASPACE_UNKNOWN;
+        st.mCurrentHdrMetadata = {};
         st.mCurrentFence = Fence::NO_FENCE;
         st.mCurrentFenceTime = FenceTime::NO_FENCE;
 
@@ -322,6 +323,7 @@ status_t LegacyEGLConsumer::updateAndReleaseLocked(const BufferItem& item,
     st.mCurrentScalingMode = item.mScalingMode;
     st.mCurrentTimestamp = item.mTimestamp;
     st.mCurrentDataSpace = item.mDataSpace;
+    st.mCurrentHdrMetadata = item.mHdrMetadata;
     st.mCurrentFence = item.mFence;
     st.mCurrentFenceTime = item.mFenceTime;
     st.mCurrentFrameNumber = item.mFrameNumber;
