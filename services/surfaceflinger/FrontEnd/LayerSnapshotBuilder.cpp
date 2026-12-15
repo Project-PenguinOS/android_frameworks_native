@@ -1179,9 +1179,10 @@ void LayerSnapshotBuilder::updateRoundedCorner(LayerSnapshot& snapshot,
     }
     snapshot.roundedCorner = finalSettings;
 
-    snapshot.roundedCorner.disableClientDrawnRadii =
-            requested.flags & layer_state_t::eRoundedCornerOptDisabled ||
-            parentSettings.disableClientDrawnRadii;
+    // A client only hears about radius changes through its own frame callbacks, so an app that
+    // stops drawing while an animation leash is rounded keeps those corners in its buffer (and in
+    // task snapshots) after the leash is reset. Always round in SF instead.
+    snapshot.roundedCorner.disableClientDrawnRadii = true;
 
     if (snapshot.clientChanges & layer_state_t::eClientDrawnCornerRadiusChanged) {
         snapshot.roundedCorner.clientDrawnRadii = requested.clientDrawnCornerRadii;
