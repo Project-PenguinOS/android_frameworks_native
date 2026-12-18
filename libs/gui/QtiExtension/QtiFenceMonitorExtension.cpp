@@ -27,6 +27,10 @@ static bool sIsTopApp = false;
 static std::atomic<int32_t> sThresholdMs(0);
 
 QtiFenceMonitorExtension::QtiFenceMonitorExtension() {
+#ifdef DISABLE_QTI_HOOKS
+    // TARGET_DISABLE_QTI_HOOKS: no QTI perf HAL / vendor props on this SoC
+    return;
+#endif
     sp<IServiceManager> sm = defaultServiceManager();
     sPerfService = sm->checkService(String16("vendor.perfservice"));
     if (sPerfService == nullptr) {
